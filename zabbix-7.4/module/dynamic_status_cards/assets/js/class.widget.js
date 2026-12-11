@@ -14,6 +14,7 @@ class CWidgetDynamicStatusCards extends CWidget {
 	static CARD_GAP = 8;
 
 	#layout_frame = null;
+	#host_menu_button = null;
 
 	hasPadding() {
 		return false;
@@ -24,16 +25,48 @@ class CWidgetDynamicStatusCards extends CWidget {
 	}
 
 	onDeactivate() {
+		this.#closeHostMenu();
 		this.#cancelLayout();
 	}
 
 	onDestroy() {
+		this.#closeHostMenu();
 		this.#cancelLayout();
 	}
 
 	setContents(response) {
+		this.#closeHostMenu();
 		super.setContents(response);
+		this.#bindHostMenus();
 		this.#scheduleLayout();
+	}
+
+	#bindHostMenus() {
+		for (const button of this._body.querySelectorAll('.dynamic-status-card__host-menu')) {
+			jQuery(button).on('click', event => {
+				event.preventDefault();
+				event.stopPropagation();
+				this.#host_menu_button = button;
+				jQuery(button).menuPopup([{
+					items: [{
+						label: 'Abrir dashboard do host em nova aba',
+						url: button.dataset.dashboardUrl,
+						target: '_blank',
+						rel: 'noopener noreferrer'
+					}]
+				}], event);
+			});
+		}
+	}
+
+	#closeHostMenu() {
+		if (this.#host_menu_button !== null) {
+			const popup = jQuery(this.#host_menu_button).data('menu_popup');
+			if (popup?.[0]?.isConnected) {
+				popup.menuPopup('close', null, false);
+			}
+			this.#host_menu_button = null;
+		}
 	}
 
 	#scheduleLayout() {

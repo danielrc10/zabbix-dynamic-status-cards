@@ -16,10 +16,12 @@ jobs:
         run: ruby zabbix-7.4/tools/validate_module.rb
       - name: PHP syntax
         run: find zabbix-7.4/module/dynamic_status_cards -name '*.php' -print0 | xargs -0 -n1 php -l
-      - name: Current and historical value regression tests
+      - name: Item selection and value regression tests
         run: php zabbix-7.4/tools/tests/current_values.php
       - name: JavaScript syntax
         run: find zabbix-7.4/module/dynamic_status_cards -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Host dashboard navigation tests
+        run: node zabbix-7.4/tools/tests/host_dashboard_link.mjs
       - name: Installer syntax
         run: bash -n zabbix-7.4/scripts/install_dynamic_status_cards.sh
       - name: Verify package

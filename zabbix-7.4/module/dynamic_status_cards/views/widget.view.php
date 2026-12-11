@@ -64,8 +64,23 @@ else {
 	foreach ($data['cards'] as $card) {
 		$cabecalho = new CDiv();
 		$cabecalho->addClass('dynamic-status-card__cabecalho');
+		$botao_host = '';
+		if ($card['rotulo_primario'] !== '') {
+			$url_dashboard = (new CUrl('zabbix.php'))
+				->setArgument('action', 'host.dashboard.view')
+				->setArgument('hostid', $card['hostid'])
+				->getUrl();
+			$botao_host = (new CTag('button', true, $card['rotulo_primario']))
+				->addClass('dynamic-status-card__host-menu')
+				->setAttribute('type', 'button')
+				->setAttribute('aria-haspopup', 'menu')
+				->setAttribute('aria-expanded', 'false')
+				->setAttribute('aria-label', 'Ações do host: '.$card['rotulo_primario'])
+				->setAttribute('title', 'Abrir opções do dashboard do host')
+				->setAttribute('data-dashboard-url', $url_dashboard);
+		}
 		$cabecalho->addItem(
-			(new CTag('h3', true, $card['rotulo_primario']))->addClass('dynamic-status-card__titulo')
+			(new CTag('h3', true, $botao_host))->addClass('dynamic-status-card__titulo')
 		);
 		$icone_cabecalho = IconLibrary::normalize((string) (
 			$data['icone_cabecalho'] ?? IconLibrary::DEFAULT_ICON

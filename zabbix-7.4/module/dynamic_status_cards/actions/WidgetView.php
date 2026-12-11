@@ -146,6 +146,9 @@ class WidgetView extends CControllerDashboardWidgetView {
 			$this->setResponse(new CControllerResponseData($dados));
 			return;
 		}
+		$padroes_consulta = $this->obterPadroesConsulta($linhas,
+			$modo_cards === WidgetForm::MODO_CARDS_ITEM ? $padroes_cards : []
+		);
 		$parametros_itens = [
 			'output' => [
 				'itemid', 'hostid', 'units', 'value_type', 'name_resolved', 'key_', 'history', 'trends'
@@ -158,7 +161,9 @@ class WidgetView extends CControllerDashboardWidgetView {
 			'filter' => ['status' => ITEM_STATUS_ACTIVE],
 			'evaltype' => $this->fields_values['evaltype_item'] ?? TAG_EVAL_TYPE_AND_OR,
 			'tags' => ($this->fields_values['item_tags'] ?? []) ?: null,
-			'limit' => 10000
+			'search' => ['name_resolved' => $padroes_consulta],
+			'searchByAny' => true,
+			'searchWildcardsEnabled' => true
 		];
 		if ($tag_agrupamento !== '' && !($this->fields_values['item_tags'] ?? [])) {
 			$parametros_itens['tags'] = [[
@@ -166,7 +171,14 @@ class WidgetView extends CControllerDashboardWidgetView {
 				'operator' => 4
 			]];
 		}
-		$itens = API::Item()->get($parametros_itens);
+		// PT-BR: Filtra na API antes de carregar os itens. Um corte global aqui
+		// poderia eliminar hosts ou métricas; limite_cards é aplicado aos cards.
+		// EN: Filter in the API before loading items. A global item cap would
+		// drop hosts or metrics; limite_cards is applied to the resulting cards.
+		$itens = $padroes_consulta ? API::Item()->get($parametros_itens) : [];
+		$itens = array_filter($itens, fn(array $item): bool => $this->correspondeAAlgumPadrao(
+			(string) ($item['name_resolved'] ?? ''), $padroes_consulta
+		));
 
 		$cards = $this->agruparItens($itens, $linhas, $tag_agrupamento, $modo_cards, $padroes_cards);
 		uasort($cards, static function(array $a, array $b): int {
@@ -456,6 +468,30 @@ class WidgetView extends CControllerDashboardWidgetView {
 		]);
 
 		return array_keys($hosts);
+	}
+
+	/**
+	 * PT-BR: Inclui todos os papéis usados pelos cards, sem consultar itens alheios.
+	 * EN: Includes every item role used by the cards, without querying unrelated items.
+	 */
+	private function obterPadroesConsulta(array $linhas, array $padroes_cards): array {
+		$padroes = $padroes_cards;
+		foreach ($linhas as $linha) {
+			if (($linha['tipo'] ?? CWidgetFieldMetricList::TIPO_METRICA)
+					!== CWidgetFieldMetricList::TIPO_METRICA) {
+				continue;
+			}
+
+			foreach (['padroes', 'padroes_complemento', 'padroes_estado', 'padroes_bloqueio'] as $campo) {
+				foreach ($linha[$campo] ?? [] as $padrao) {
+					$padroes[] = (string) $padrao;
+				}
+			}
+		}
+
+		return array_values(array_unique(array_filter($padroes,
+			static fn(string $padrao): bool => $padrao !== ''
+		)));
 	}
 
 	private function agruparItens(array $itens, array $linhas, string $tag_agrupamento, int $modo_cards,

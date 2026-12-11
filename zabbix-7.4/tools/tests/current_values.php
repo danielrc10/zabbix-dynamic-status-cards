@@ -56,14 +56,70 @@ namespace {
     }
     class API {
         public static array $items = [];
+        public static array $queries = [];
         public static function Host(): object {
             return new class {
-                public function get(array $options): array { return ['100' => ['hostid' => '100']]; }
+                public function get(array $options): array {
+                    $hosts = [];
+                    foreach (API::$items as $item) {
+                        if (($options['hostids'] ?? null) !== null
+                                && !in_array($item['hostid'], $options['hostids'], true)) continue;
+                        $hosts[$item['hostid']] = ['hostid' => $item['hostid']];
+                    }
+                    return $hosts;
+                }
             };
+        }
+        // Same name-search contract as item.get: an explicit wildcard query is
+        // anchored, case-insensitive and only * is special (not %, _, ! or []).
+        public static function matches(string $name, string $pattern, bool $wildcards): bool {
+            $expression = preg_quote($pattern, '/');
+            return $wildcards
+                ? preg_match('/^'.str_replace('\\*', '.*', $expression).'$/iu', $name) === 1
+                : stripos($name, $pattern) !== false;
+        }
+        public static function tagsMatch(array $actual, array $filters, int $evaltype): bool {
+            $groups = [];
+            foreach ($filters as $filter) {
+                $match = false;
+                foreach ($actual as $tag) {
+                    if ($tag['tag'] !== $filter['tag']) continue;
+                    $match = match ((int) ($filter['operator'] ?? 0)) {
+                        0 => stripos($tag['value'], $filter['value'] ?? '') !== false,
+                        1 => $tag['value'] === ($filter['value'] ?? ''),
+                        4 => true,
+                        default => throw new RuntimeException('Unsupported fixture tag operator.')
+                    };
+                    if ($match) break;
+                }
+                $groups[$filter['tag']] = ($groups[$filter['tag']] ?? false) || $match;
+            }
+            return !$groups || ($evaltype === 2 ? in_array(true, $groups, true) : !in_array(false, $groups, true));
         }
         public static function Item(): object {
             return new class {
-                public function get(array $options): array { return API::$items; }
+                public function get(array $options): array {
+                    $items = array_values(array_filter(API::$items, static function(array $item) use ($options): bool {
+                        if (($options['hostids'] ?? null) !== null
+                                && !in_array($item['hostid'], array_map('strval', $options['hostids']), true)) return false;
+                        if (isset($options['filter']['status'])
+                                && (int) ($item['status'] ?? 0) !== (int) $options['filter']['status']) return false;
+                        if (!API::tagsMatch($item['tags'] ?? [], $options['tags'] ?? [], $options['evaltype'] ?? 0)) return false;
+                        $patterns = $options['search']['name_resolved'] ?? null;
+                        if ($patterns !== null) {
+                            $matches = array_map(static fn(string $pattern): bool => API::matches(
+                                $item['name_resolved'], $pattern, $options['searchWildcardsEnabled'] ?? false
+                            ), (array) $patterns);
+                            if (($options['searchByAny'] ?? false)
+                                    ? !in_array(true, $matches, true) : in_array(false, $matches, true)) return false;
+                        }
+                        return true;
+                    }));
+                    if (isset($options['limit'])) $items = array_slice($items, 0, (int) $options['limit']);
+                    API::$queries[] = ['options' => $options, 'returned' => count($items),
+                        'ids' => array_column($items, 'itemid')];
+                    return $items;
+                }
             };
         }
     }
@@ -161,14 +217,15 @@ namespace {
         return array_replace(Metric::getMetricDefaults(), ['rotulo' => $name, 'padroes' => [$name],
             'formato' => Metric::FORMATO_TEXTO], $options);
     }
-    function render(array $metrics, int $from, int $to): array {
+    function render(array $metrics, int $from, int $to, array $fields = []): array {
         Manager::$history->calls = [];
-        return (new TestController([
+        API::$queries = [];
+        return (new TestController(array_replace([
             'linhas' => $metrics, 'time_period' => ['from_ts' => $from, 'to_ts' => $to],
             'hostids' => ['100'], 'groupids' => [], 'host_tags' => [], 'manutencao' => 1,
             'tag_agrupamento' => '', 'item_tags' => [], 'limite_cards' => 10,
             'mostrar_rotulos' => [], 'periodo_maximo_dias' => 365
-        ]))->run();
+        ], $fields)))->run();
     }
     function lines(array $response): array {
         expectSame($response['mensagem'], '', 'No unexpected controller warning');
@@ -286,5 +343,145 @@ namespace {
     $long_mixed = render([metric($smart_name), $historical_metric], $long_from, $now);
     expectSame(str_contains($long_mixed['mensagem'], 'excede o limite'), true, 'Mixed widget retains historical safety limit');
 
-    echo "Current-value regressions: ", $checks, " checks passed.\n";
+    // Scaling regression: 10,800 unrelated channel items must not exhaust a
+    // global API limit before the four selected items of each of nine NVRs.
+    function hostItem(string $id, string $name, string $host, array $tags = [], int $type = ITEM_VALUE_TYPE_STR): array {
+        return array_replace(item($id, $name, $type), ['hostid' => $host,
+            'hosts' => [['name' => 'NVR fixture '.$host]], 'tags' => $tags]);
+    }
+    $selected = ['Disco [1]: saude e SMART - resumo', 'NVR: canais online',
+        'NVR: canais cadastrados', 'NVR: capacidade de canais'];
+    $nvr_ids = array_map('strval', range(101, 109));
+    API::$items = [];
+    Manager::$history->samples = [];
+    foreach ($nvr_ids as $host) {
+        for ($channel_item = 0; $channel_item < 1200; $channel_item++) {
+            API::$items[] = hostItem($host.'0'.$channel_item, 'Unrelated channel item '.$channel_item, $host);
+        }
+    }
+    foreach ($nvr_ids as $host) {
+        foreach ($selected as $index => $name) {
+            $id = $host.'9'.$index;
+            API::$items[] = hostItem($id, $name, $host);
+            Manager::$history->samples[$id] = [sample($id, ['SMART OK', '20', '24', '32'][$index], $now - 60)];
+        }
+    }
+    $nvr_metrics = [metric($selected[0]), metric($selected[1], ['padroes_complemento' => [$selected[2]]]),
+        metric($selected[2], ['padroes_complemento' => [$selected[3]]])];
+    $scaled = render($nvr_metrics, $from, $to, ['hostids' => $nvr_ids]);
+    expectSame(count($scaled['cards']), 9, 'All nine NVR cards survive more than ten thousand unrelated items');
+    expectSame(count(API::$queries), 1, 'Selected metrics use one batched item query');
+    expectSame(API::$queries[0]['returned'], 36, 'Only the four used items per NVR are loaded');
+    foreach ($scaled['cards'] as $card) {
+        expectSame(array_column($card['linhas'], 'valor'), ['SMART OK', '20 / 24', '24 / 32'],
+            'Each NVR keeps its own SMART and channel metrics');
+    }
+    $query = API::$queries[0]['options'];
+    expectSame($query['searchByAny'] ?? false, true, 'Multiple selected patterns are ORed');
+    expectSame($query['searchWildcardsEnabled'] ?? false, true, 'API uses explicit wildcard semantics');
+    $patterns = $query['search']['name_resolved'] ?? [];
+    sort($patterns); $unique_selected = $selected; sort($unique_selected);
+    expectSame($patterns, $unique_selected, 'Duplicate primary and complementary patterns are deduplicated');
+    expectSame(count(calls('last')[0]['items']), 36, 'Only displayed metrics are sent to history');
+
+    $limited = render($nvr_metrics, $from, $to, ['hostids' => $nvr_ids, 'limite_cards' => 6]);
+    expectSame(count($limited['cards']), 6, 'Explicit display limit remains separate from item matching');
+    expectSame(count(calls('last')[0]['items']), 24, 'History is loaded only for displayed cards');
+
+    // A deliberately broad wildcard may genuinely match more than 10,000
+    // items. It must still not silently omit a later host before card limiting.
+    API::$items = [];
+    for ($i = 0; $i < 10001; $i++) {
+        API::$items[] = hostItem((string) (50000 + $i), 'Selected '.$i, '100');
+    }
+    API::$items[] = hostItem('70000', 'Selected later host', '101');
+    Manager::$history->samples = ['50000' => [sample('50000', 'First', $now)],
+        '70000' => [sample('70000', 'Later', $now)]];
+    $broad = render([metric('Selected *')], $from, $to, ['hostids' => ['100', '101']]);
+    expectSame(count($broad['cards']), 2, 'A broad matching set does not silently cut off the later host');
+    expectSame(API::$queries[0]['returned'], 10002, 'Matching candidates have no hidden global item cap');
+    expectSame($broad['cards'][1]['linhas'][0]['valor'], 'Later', 'Later host keeps its selected metric');
+    expectSame(count(calls('last')[0]['items']), 2, 'History is not loaded for unused wildcard matches');
+
+    // All auxiliary roles are included even when they have unrelated names.
+    API::$items = [hostItem('201', 'Primary', '100'), hostItem('202', 'Supplement', '100'),
+        hostItem('203', 'Health', '100', [], ITEM_VALUE_TYPE_UINT64),
+        hostItem('204', 'Reachable', '100', [], ITEM_VALUE_TYPE_UINT64),
+        hostItem('205', 'Unused', '100'), hostItem('206', 'Primary', '999')];
+    Manager::$history->samples = [];
+    foreach (['201' => 'Good', '202' => 'Extra', '203' => '1', '204' => '1'] as $id => $value) {
+        Manager::$history->samples[$id] = [sample((string) $id, $value, $now - 60)];
+    }
+    $role_metric = metric('Primary', ['padroes_complemento' => ['Supplement'], 'padroes_estado' => ['Health'],
+        'padroes_bloqueio' => ['Reachable'], 'estado_modo' => Metric::ESTADO_VALORES,
+        'valores_ok' => '1', 'valores_critico' => '0']);
+    $roles = lines(render([$role_metric], $from, $to));
+    expectSame($roles[0]['valor'], 'Good / Extra', 'Selected complement survives query filtering');
+    expectSame($roles[0]['estado'], 'ok', 'Selected state and availability survive query filtering');
+    expectSame(API::$queries[0]['ids'], ['201', '202', '203', '204'], 'Unused and other-host items are not returned');
+    expectCurrentOnly(['201', '202', '203', '204']);
+
+    // Missing one metric still marks the existing card as no data. A host with
+    // no matching configured item is not populated from unrelated channel data.
+    $partial = lines(render([metric('Primary'), metric('Absent')], $from, $to));
+    expectSame($partial[1]['valor'], 'Sem dados', 'A missing metric remains visible when another selected item exists');
+    $none = render([metric('Absent')], $from, $to);
+    expectSame($none['cards'], [], 'No cards are created from unrelated items');
+    expectSame(API::$queries[0]['returned'], 0, 'An unmatched pattern does not broaden the API query');
+    expectSame(Manager::$history->calls, [], 'Unmatched metric does not trigger history queries');
+
+    // Item-generated cards also require generator-only patterns, even if a
+    // generator is not a primary metric. Auxiliary values remain host-scoped.
+    API::$items[] = hostItem('207', 'Generate [1]', '100');
+    API::$items[] = hostItem('208', 'Generate [2]', '100');
+    $generated = render([$role_metric], $from, $to, ['modo_cards' => 1, 'itens_cards' => ['Generate [*]']]);
+    expectSame(count($generated['cards']), 2, 'Generator-only items are included in the filtered item query');
+    expectSame(API::$queries[0]['returned'], 6, 'Generator and auxiliary candidates are loaded together');
+    expectSame(in_array('Generate [*]', API::$queries[0]['options']['search']['name_resolved'], true), true,
+        'Generator pattern is included in the API union');
+    foreach ($generated['cards'] as $card) {
+        expectSame($card['linhas'][0]['valor'], 'Sem dados', 'Nonmatching generator is not replaced with another primary item');
+    }
+
+    // Native tags and status restrict the same query before local grouping.
+    $component = [['tag' => 'component', 'value' => 'nvr']];
+    $tags_a = array_merge($component, [['tag' => 'disk', 'value' => 'A']]);
+    $tags_b = array_merge($component, [['tag' => 'disk', 'value' => 'B']]);
+    API::$items = [hostItem('301', 'Disk A', '100', $tags_a), hostItem('302', 'Disk B', '100', $tags_b),
+        hostItem('303', 'Disk ignored', '100', [['tag' => 'component', 'value' => 'other']]),
+        array_replace(hostItem('304', 'Disk inactive', '100', $tags_a), ['status' => 1]),
+        hostItem('305', 'Unrelated', '100', $tags_a)];
+    Manager::$history->samples = ['301' => [sample('301', 'OK A', $now)], '302' => [sample('302', 'OK B', $now)]];
+    $tagged = render([metric('Disk *')], $from, $to, ['tag_agrupamento' => 'disk',
+        'item_tags' => [['tag' => 'component', 'operator' => 1, 'value' => 'nvr']]]);
+    expectSame(count($tagged['cards']), 2, 'Tag grouping retains both selected groups');
+    expectSame(API::$queries[0]['ids'], ['301', '302'], 'Status and item-tag filters remain in force');
+    expectSame(array_map(static fn(array $card): string => $card['linhas'][0]['valor'], $tagged['cards']),
+        ['OK A', 'OK B'], 'Tag groups retain independent metric values in sorted order');
+    $tag_exists = render([metric('Disk *')], $from, $to, ['tag_agrupamento' => 'disk']);
+    expectSame(API::$queries[0]['options']['tags'], [['tag' => 'disk', 'operator' => 4]],
+        'Grouping tag existence filter is preserved when there are no explicit item tags');
+    expectSame(count($tag_exists['cards']), 2, 'Tag existence excludes unrelated untagged items');
+
+    // Wildcard syntax must not turn literal channel brackets or SQL-like
+    // characters into patterns. Name matching stays Unicode/case-insensitive.
+    API::$items = [hostItem('401', 'Disco [1]: SAÚDE_%!', '100'),
+        hostItem('402', 'Disco 1: SAÚDE_%!', '100'), hostItem('403', 'Disco [1]: SAÚDEXY!', '100')];
+    Manager::$history->samples = ['401' => [sample('401', 'Literal OK', $now)]];
+    $literal = lines(render([metric('disco [1]: saúde_%!')], $from, $to));
+    expectSame($literal[0]['valor'], 'Literal OK', 'Case-insensitive Unicode and literal symbols match');
+    expectSame(API::$queries[0]['ids'], ['401'], 'Brackets, percent and underscore are not extra wildcards');
+    $wildcard = lines(render([metric('disco [*]: saúde_%!')], $from, $to));
+    expectSame($wildcard[0]['valor'], 'Literal OK', 'Only asterisk expands matching');
+    expectSame(API::$queries[0]['ids'], ['401'], 'Wildcard expansion still preserves other literal symbols');
+
+    // A spacer/separator does not justify an unrestricted item query.
+    $empty = render([['tipo' => Metric::TIPO_ESPACADOR, 'padroes' => ['*']]], $from, $to);
+    expectSame(API::$queries, [], 'Non-metric rows never turn into an all-items query');
+    expectSame($empty['cards'], [], 'No metric candidates produce no cards');
+    $empty_metric = render([metric('Missing', ['padroes' => []])], $from, $to);
+    expectSame(API::$queries, [], 'Empty pattern union never becomes an unrestricted item query');
+    expectSame($empty_metric['cards'], [], 'Empty patterns produce no cards');
+
+    echo "Current-value and item-selection regressions: ", $checks, " checks passed.\n";
 }
