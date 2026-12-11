@@ -159,9 +159,10 @@ $consultas_historicas = (new CWidgetFormFieldsetCollapsibleView('Consultas hist�
 	->addField(
 		(new CWidgetFieldIntegerBoxView($data['fields']['periodo_maximo_dias']))
 			->setFieldHint(makeHelpIcon(
-				'Proteção contra consultas muito extensas. Se o período global do dashboard ultrapassar este '.
+				'Aplica-se a widgets com linhas históricas. Se o período global do dashboard ultrapassar este '.
 				'limite, o widget não consulta o banco e informa o motivo. Dados consolidados podem chegar a 365 dias; '.
-				'dados detalhados possuem limites menores. O período nunca é truncado silenciosamente.'
+				'dados detalhados possuem limites menores. Widgets com apenas Somente valor atual ignoram esse limite. '.
+				'O período nunca é truncado silenciosamente.'
 			))
 	)
 	->addField(

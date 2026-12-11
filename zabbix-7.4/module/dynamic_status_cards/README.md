@@ -44,6 +44,7 @@ Depois acesse **Administração → Geral → Módulos**, escaneie o diretório 
 - **Item de disponibilidade:** força crítico e pode mostrar `Indisponível` quando outro item, como `Ping Ativo`, vale `0`.
 - **Limiares numéricos:** permitem escolher se valores maiores ou menores representam pior estado.
 - **Valores exatos:** associam listas de valores aos estados OK, aviso e crítico.
+- **Somente valor atual:** mostra a última coleta ainda retida, inclusive para complemento, cor e disponibilidade, independentemente do período do dashboard. Não usa Trends como substituto; sem histórico disponível, mostra **Sem dados**.
 - **Histórico:** segue o período global do dashboard e mostra o último valor desse intervalo com barra, gráfico ou resumo textual.
 - **Origem dos dados:** Automático usa dados detalhados até o limite configurado e consolidados acima dele; também pode ser forçada por métrica.
 - **Valor calculado com histórico:** nos modos valor + barra/gráfico, substitui opcionalmente a última amostra pelo resultado da soma, média, mínimo, máximo ou agregação diária selecionada.
@@ -109,6 +110,7 @@ Then go to **Administration → General → Modules**, scan the directory, and e
 - **Availability item:** forces critical and can display `Indisponível` when another item, such as `Ping Ativo`, is `0`.
 - **Numeric thresholds:** support both higher-is-worse and lower-is-worse evaluation.
 - **Exact values:** associate value lists with OK, warning, and critical states.
+- **Current value only:** shows the latest retained sample, including supplementary, state, and availability items, independently of dashboard time. Does not substitute Trends; without retained history it shows **Sem dados**.
 - **History:** follows the global dashboard period and displays that range's last value with a bar, graph, or text summary.
 - **Data source:** Automatic uses detailed data up to the configured threshold and consolidated data above it; it can also be forced per metric.
 - **Calculated value with history:** value + bar/graph modes can replace the last sample with the selected sum, average, minimum, maximum, or daily aggregation result.

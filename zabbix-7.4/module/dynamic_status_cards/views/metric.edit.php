@@ -248,7 +248,10 @@ $grade_formatacao->addItem([
 ]);
 
 $grade_formatacao->addItem([
-	new CLabel('Modo de exibição', 'exibicao'),
+	(new CLabel('Modo de exibição', 'exibicao'))->setHint(makeHelpIcon(
+		'Somente valor atual mostra a última coleta ainda disponível, independentemente do período do dashboard. '.
+		'Nos modos com histórico, o valor e a visualização seguem o intervalo selecionado.'
+	)),
 	new CFormField(
 		(new CSelect('exibicao'))
 			->setId('exibicao')

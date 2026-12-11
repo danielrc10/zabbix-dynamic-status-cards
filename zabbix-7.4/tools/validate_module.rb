@@ -49,7 +49,7 @@ check(manifest['manifest_version'] == 2.0, 'manifest_version must be 2.0')
 check(manifest['id'] == 'dynamic_status_cards', 'unexpected module ID')
 check(manifest['type'] == 'widget', 'module type must be widget')
 check(manifest['namespace'] == 'DynamicStatusCards', 'unexpected module namespace')
-check(manifest['version'] == '1.20.2', 'unexpected module version')
+check(manifest['version'] == '1.20.3', 'unexpected module version')
 check(manifest.dig('widget', 'js_class') == 'CWidgetDynamicStatusCards', 'responsive widget JS class is missing')
 check(manifest.dig('widget', 'in', 'groupids', 'type') == '_hostgroupids', 'dashboard host-group input is missing')
 check(manifest.dig('widget', 'in', 'hostids', 'type') == '_hostids', 'dashboard host input is missing')
@@ -90,7 +90,9 @@ check(!combined_php.include?("CWidgetFieldCheckBox('mostrar_host'"),
   'obsolete show-host checkbox must not be exposed')
 check(combined_php.include?('Modules\\DynamicStatusCards'), 'module PHP namespace is missing')
 check(combined_php.include?('Manager::History()->getAggregatedValues'),
-  'widget must retrieve the last value inside the dashboard period')
+  'historical modes must retrieve the last value inside the dashboard period')
+check(combined_php.include?('Manager::History()->getLastValues'),
+  'current-value mode must retrieve the latest retained sample independently of the dashboard period')
 check(combined_php.include?('CWidgetFieldTimePeriod'), 'native dashboard time-period field is missing')
 check(combined_php.include?('periodo_maximo_dias'), 'history query safety limit is missing')
 check(combined_php.include?('limite_dados_detalhados_horas'),

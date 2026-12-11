@@ -104,9 +104,16 @@ class WidgetView extends CControllerDashboardWidgetView {
 		$limite_periodo_dias = max(1, min(self::MAXIMO_DIAS_ESTATISTICAS, (int) (
 			$this->fields_values['periodo_maximo_dias'] ?? self::MAXIMO_DIAS_ESTATISTICAS
 		)));
+		$tem_linhas_historicas = (bool) array_filter($linhas, static function(array $linha): bool {
+			return ($linha['tipo'] ?? CWidgetFieldMetricList::TIPO_METRICA)
+					=== CWidgetFieldMetricList::TIPO_METRICA
+				&& ($linha['exibicao'] ?? CWidgetFieldMetricList::EXIBICAO_VALOR)
+					!== CWidgetFieldMetricList::EXIBICAO_VALOR;
+		});
 		$duracao_periodo = max(0, $fim_periodo - $inicio_periodo);
 		$tolerancia_horario_verao = 3 * SEC_PER_HOUR;
-		if ($duracao_periodo > ($limite_periodo_dias * SEC_PER_DAY) + $tolerancia_horario_verao) {
+		if ($tem_linhas_historicas
+				&& $duracao_periodo > ($limite_periodo_dias * SEC_PER_DAY) + $tolerancia_horario_verao) {
 			$dias_selecionados = number_format($duracao_periodo / SEC_PER_DAY, 1, ',', '.');
 			$dados['mensagem'] = 'O período selecionado no dashboard (aproximadamente '.$dias_selecionados.
 				' dias) excede o limite de segurança deste widget ('.$limite_periodo_dias.
@@ -180,19 +187,37 @@ class WidgetView extends CControllerDashboardWidgetView {
 			return;
 		}
 
+		$itens_atuais = [];
 		$itens_historico = [];
 		foreach ($cards as $card) {
-			foreach (array_merge(
-				$card['itens'],
-				$card['itens_complemento'],
-				$card['itens_estado'],
-				$card['itens_bloqueio']
-			) as $item) {
-				if ($item !== null) {
-					$itens_historico[$item['itemid']] = $item;
+			foreach ($linhas as $indice => $linha) {
+				if (($linha['tipo'] ?? CWidgetFieldMetricList::TIPO_METRICA)
+						!== CWidgetFieldMetricList::TIPO_METRICA) {
+					continue;
+				}
+
+				$valor_atual = ($linha['exibicao'] ?? CWidgetFieldMetricList::EXIBICAO_VALOR)
+					=== CWidgetFieldMetricList::EXIBICAO_VALOR;
+				foreach (['itens', 'itens_complemento', 'itens_estado', 'itens_bloqueio'] as $origem) {
+					$item = $card[$origem][$indice] ?? null;
+					if ($item === null) {
+						continue;
+					}
+					if ($valor_atual) {
+						$itens_atuais[$item['itemid']] = $item;
+					}
+					else {
+						$itens_historico[$item['itemid']] = $item;
+					}
 				}
 			}
 		}
+
+		// PT-BR: Valor atual é a última coleta retida, sem recorte pelo dashboard.
+		// EN: Current value is the latest retained sample, independent of dashboard time.
+		$historico_atual = $itens_atuais
+			? Manager::History()->getLastValues(array_values($itens_atuais), 1)
+			: [];
 
 		$historico = [];
 		if ($itens_historico) {
@@ -220,7 +245,9 @@ class WidgetView extends CControllerDashboardWidgetView {
 			$inicio_periodo,
 			$fim_periodo
 		);
-		$dados['cards'] = $this->montarCards($cards, $linhas, $historico, $historicos_agregados, $dados['cores']);
+		$dados['cards'] = $this->montarCards(
+			$cards, $linhas, $historico_atual, $historico, $historicos_agregados, $dados['cores']
+		);
 		if (!$dados['cards']) {
 			$dados['mensagem'] = 'Nenhum item correspondente aos hosts, à tag e aos padrões configurados foi encontrado.';
 		}
@@ -1684,8 +1711,8 @@ class WidgetView extends CControllerDashboardWidgetView {
 		return $grupo['ultimos'][$this->chaveItemFonte($item)] ?? $padrao;
 	}
 
-	private function montarCards(array $cards, array $linhas, array $historico, array $historicos_agregados,
-			array $cores_globais): array {
+	private function montarCards(array $cards, array $linhas, array $historico_atual, array $historico,
+			array $historicos_agregados, array $cores_globais): array {
 		$resultado = [];
 		$mostrar_rotulos = array_flip($this->fields_values['mostrar_rotulos'] ?? [
 			WidgetForm::MOSTRAR_ROTULO_PRIMARIO
@@ -1707,25 +1734,28 @@ class WidgetView extends CControllerDashboardWidgetView {
 					continue;
 				}
 
+				$exibicao = $configuracao['exibicao'] ?? CWidgetFieldMetricList::EXIBICAO_VALOR;
+				$historico_linha = $exibicao === CWidgetFieldMetricList::EXIBICAO_VALOR
+					? $historico_atual
+					: $historico;
 				$item = $card['itens'][$indice];
-				$amostra = $item !== null && isset($historico[$item['itemid']][0])
-					? $historico[$item['itemid']][0]
+				$amostra = $item !== null && isset($historico_linha[$item['itemid']][0])
+					? $historico_linha[$item['itemid']][0]
 					: null;
 				$item_complemento = $card['itens_complemento'][$indice];
 				$amostra_complemento = $item_complemento !== null
-						&& isset($historico[$item_complemento['itemid']][0])
-					? $historico[$item_complemento['itemid']][0]
+						&& isset($historico_linha[$item_complemento['itemid']][0])
+					? $historico_linha[$item_complemento['itemid']][0]
 					: null;
 				$item_estado = $card['itens_estado'][$indice];
-				$amostra_estado = $item_estado !== null && isset($historico[$item_estado['itemid']][0])
-					? $historico[$item_estado['itemid']][0]
+				$amostra_estado = $item_estado !== null && isset($historico_linha[$item_estado['itemid']][0])
+					? $historico_linha[$item_estado['itemid']][0]
 					: null;
 				$item_bloqueio = $card['itens_bloqueio'][$indice];
 				$amostra_bloqueio = $item_bloqueio !== null
-						&& isset($historico[$item_bloqueio['itemid']][0])
-					? $historico[$item_bloqueio['itemid']][0]
+						&& isset($historico_linha[$item_bloqueio['itemid']][0])
+					? $historico_linha[$item_bloqueio['itemid']][0]
 					: null;
-				$exibicao = $configuracao['exibicao'] ?? CWidgetFieldMetricList::EXIBICAO_VALOR;
 				if ($exibicao !== CWidgetFieldMetricList::EXIBICAO_VALOR
 						&& $exibicao !== CWidgetFieldMetricList::EXIBICAO_RESUMO_HISTORICO) {
 					$amostra = $this->obterUltimoDaFonte($item, $configuracao, $historicos_agregados, $amostra);
