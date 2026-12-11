@@ -1,5 +1,23 @@
 # Histórico de versões / Changelog
 
+## 1.20.4 — 2026-12-10
+
+### Português
+
+- Aplica os padrões das métricas na consulta de itens, junto com os filtros de hosts e etiquetas. Inclui os itens complementares, de cor, disponibilidade e os geradores de cards por item.
+- Remove o corte global de 10.000 itens que podia deixar NVRs ou métricas de fora antes da montagem dos cards. O máximo de cards configurado continua valendo após a ordenação.
+- Hosts e grupos sem nenhum item correspondente deixam de gerar cards vazios a partir de itens alheios às métricas. Métricas ausentes em cards com outras correspondências continuam mostrando “Sem dados”.
+- Adiciona um menu no título do card para abrir o dashboard do host em uma nova aba.
+- Preserva a última coleta independente do período em “Somente valor atual” e amplia os testes de regressão para vários hosts com milhares de itens.
+
+### English
+
+- Applies metric patterns during item retrieval alongside host and tag filters, including supplementary, state, availability, and per-item card generator patterns.
+- Removes the global 10,000-item cutoff that could drop NVRs or metrics before cards were built. The configured card limit still applies after sorting.
+- Hosts and groups with no matching items no longer produce empty cards from unrelated items. Missing metrics in otherwise matching cards still show “Sem dados”.
+- Adds a card-title menu to open the host dashboard in a new tab.
+- Preserves the period-independent latest sample in “Current value only” and extends regression tests to multiple hosts with thousands of items.
+
 ## 1.20.3 — 2026-12-10
 
 ### Português

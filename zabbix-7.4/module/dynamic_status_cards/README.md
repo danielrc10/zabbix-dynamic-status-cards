@@ -35,8 +35,11 @@ Depois acesse **Administração → Geral → Módulos**, escaneie o diretório 
 - **Tipos de linha:** métrica, espaço vazio com altura de uma linha ou separador horizontal.
 - **Nome da métrica:** pode ser ocultado no card e continua disponível no editor.
 - **Indicador:** LED padrão, nenhum ou ícone SVG escolhido em um catálogo suspenso extensível.
+- **Dashboard do host:** clique no título do card e escolha **Abrir dashboard do host em nova aba**. O destino é o dashboard nativo do host correspondente; o acesso segue as permissões do Zabbix.
 - **Indicador do cabeçalho:** escolhe separadamente o LED ou SVG que representa o pior estado no topo do card.
-- **Item ou padrão:** aceita itens selecionados e `*` como curinga no nome completo.
+- **Item ou padrão:** aceita itens selecionados e `*` como curinga no nome completo. Os padrões são aplicados já na consulta, incluindo complemento, cor, disponibilidade e geradores de cards por item; itens alheios não são carregados. Um padrão amplo como `*` continua selecionando todos os itens permitidos.
+- **Cards sem correspondência:** hosts ou grupos sem nenhum item usado pelo widget não geram card. Se apenas uma métrica estiver ausente em um card existente, ela continua mostrando **Sem dados**.
+- **Máximo de cards:** padrão de 100, configurável até 200, aplicado após ordenar os cards; não há corte global de 10.000 itens antes da seleção das métricas.
 - **Item complementar:** exibe valor principal e complementar como `usado / total`.
 - **Texto entre valores:** personaliza `/`, ` / `, ` de ` ou outro separador curto.
 - **Percentual calculado:** pode avaliar a cor por `principal ÷ complementar × 100`.
@@ -101,8 +104,11 @@ Then go to **Administration → General → Modules**, scan the directory, and e
 - **Row types:** metric, one-row empty space, or horizontal separator.
 - **Metric name:** can be hidden on the card while remaining available in the editor.
 - **Indicator:** default LED, none, or an SVG selected from an extensible dropdown catalog.
+- **Host dashboard:** click the card title and choose **Abrir dashboard do host em nova aba**. This opens the corresponding native host dashboard; access follows Zabbix permissions.
 - **Header indicator:** independently selects the LED or SVG representing the worst state at the top of each card.
-- **Item or pattern:** accepts selected items and `*` as a wildcard in the full item name.
+- **Item or pattern:** accepts selected items and `*` as a wildcard in the full item name. Patterns are applied during retrieval, including supplementary, state, availability, and per-item card generators; unrelated items are not loaded. A broad pattern such as `*` still selects all permitted items.
+- **Unmatched cards:** hosts or groups with no item used by the widget do not create a card. A missing metric in an otherwise matching card still shows **Sem dados**.
+- **Maximum cards:** defaults to 100, configurable up to 200, applied after sorting cards; there is no global 10,000-item cutoff before metric selection.
 - **Complementary item:** displays primary and complementary values as `used / total`.
 - **Text between values:** customizes `/`, ` / `, ` de `, or another short separator.
 - **Calculated percentage:** can evaluate color using `primary ÷ complementary × 100`.
