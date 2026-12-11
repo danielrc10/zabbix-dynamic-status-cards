@@ -156,7 +156,8 @@ else {
 				$conteudo_principal = [];
 				if ($linha['mostrar_rotulo']) {
 					$conteudo_principal[] = (new CSpan($linha['rotulo']))
-						->addClass('dynamic-status-card__rotulo');
+						->addClass('dynamic-status-card__rotulo')
+						->setAttribute('title', $linha['rotulo']);
 				}
 				$conteudo_principal[] = $valor;
 				$conteudo_principal[] = $indicador;

@@ -1,6 +1,6 @@
 # Histórico de versões / Changelog
 
-## 1.20.4 — 2026-12-10
+## 1.20.5 — 2026-12-10
 
 ### Português
 
@@ -17,6 +17,18 @@
 - Hosts and groups with no matching items no longer produce empty cards from unrelated items. Missing metrics in otherwise matching cards still show “Sem dados”.
 - Adds a card-title menu to open the host dashboard in a new tab.
 - Preserves the period-independent latest sample in “Current value only” and extends regression tests to multiple hosts with thousands of items.
+
+## 1.20.4 — 2026-12-10
+
+### Português
+
+- Reserva espaço para o rótulo de cada métrica em cards estreitos, inclusive quando o valor é longo.
+- Mostra o nome completo da métrica ao passar o mouse pelo rótulo.
+
+### English
+
+- Reserves room for the metric label in narrow cards, even when its value is long.
+- Shows the full metric name when hovering over the label.
 
 ## 1.20.3 — 2026-12-10
 
