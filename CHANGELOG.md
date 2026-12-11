@@ -1,5 +1,17 @@
 # Histórico de versões / Changelog
 
+## 1.20.4 — 2026-12-10
+
+### Português
+
+- Reserva espaço para o rótulo de cada métrica em cards estreitos, inclusive quando o valor é longo.
+- Mostra o nome completo da métrica ao passar o mouse pelo rótulo.
+
+### English
+
+- Reserves room for the metric label in narrow cards, even when its value is long.
+- Shows the full metric name when hovering over the label.
+
 ## 1.20.3 — 2026-12-10
 
 ### Português

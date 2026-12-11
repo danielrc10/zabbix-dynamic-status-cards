@@ -202,7 +202,7 @@ div.dashboard-grid-widget-contents.dashboard-widget-dynamic_status_cards {
 
 .dynamic-status-card__linha-principal {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, auto) 16px;
+	grid-template-columns: minmax(min(50%, 7em), 1fr) minmax(0, auto) 16px;
 	align-items: center;
 	gap: 8px;
 	min-height: 24px;
