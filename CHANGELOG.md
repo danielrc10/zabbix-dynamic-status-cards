@@ -1,5 +1,21 @@
 # Histórico de versões / Changelog
 
+## 1.20.3 — 2026-12-10
+
+### Português
+
+- Corrige **Somente valor atual** para mostrar a última coleta ainda retida, independentemente do período global do dashboard. Inclui o valor principal, complementar, a cor e a disponibilidade.
+- Mantém barras, gráficos, resumos e valores dos modos históricos no intervalo selecionado, inclusive quando o mesmo item também aparece em uma linha atual.
+- Widgets que contêm apenas valores atuais deixam de aplicar o limite de dias das consultas históricas. Widgets mistos preservam as proteções dos modos históricos.
+- Esclarece o comportamento no editor e adiciona testes de regressão executados na validação automática.
+
+### English
+
+- Fixes **Current value only** to show the latest retained sample independently of the dashboard time range, including primary, supplementary, state, and availability items.
+- Keeps historical bars, graphs, summaries, and their values within the selected range, even when the same item also appears in a current-value row.
+- Current-only widgets no longer apply historical query day limits. Mixed widgets retain historical safety guards.
+- Clarifies the behavior in the editor and adds regression tests to automated validation.
+
 ## 1.20.2 — 2026-08-31
 
 ### Português

@@ -2,7 +2,7 @@
 
 [Português](#português) · [English](#english)
 
-> Zabbix 7.4 · Módulo 1.20.2 · Dados detalhados e consolidados automáticos · Agregações seguras · 66 ícones
+> Zabbix 7.4 · Módulo 1.20.3 · Dados detalhados e consolidados automáticos · Agregações seguras · 66 ícones
 
 ## Português
 
@@ -92,7 +92,7 @@ As cores de OK, aviso, crítico e sem dados são configuradas no formulário pri
 
 **Largura máxima de cada card** evita que poucos resultados ocupem toda a largura de um widget grande. O padrão é `320 px`, configurável entre `160` e `1000 px`. Esse limite não restringe a quantidade de hosts: novos cards continuam sendo adicionados automaticamente em colunas e linhas, alinhados a partir do início do widget.
 
-**Período máximo consultado** protege o banco contra seleções acidentais muito extensas. O padrão é `365 dias`, configurável de `1` a `365`. Em **Usar dados consolidados acima de**, o padrão de `24 horas` impede que períodos maiores consultem milhares de coletas detalhadas. Dados consolidados podem usar o limite geral; cálculos separados por dia aceitam até `31 dias`. Se o período ultrapassar o limite aplicável, nenhuma consulta é executada e o widget nunca trunca o intervalo silenciosamente.
+**Período máximo consultado** protege o banco contra seleções acidentais muito extensas. O padrão é `365 dias`, configurável de `1` a `365`. Em **Usar dados consolidados acima de**, o padrão de `24 horas` impede que períodos maiores consultem milhares de coletas detalhadas. Dados consolidados podem usar o limite geral; cálculos separados por dia aceitam até `31 dias`. Se o período ultrapassar o limite aplicável, nenhuma consulta é executada e o widget nunca trunca o intervalo silenciosamente. Essa proteção se aplica a widgets com linhas históricas, inclusive widgets mistos. Widgets com apenas **Somente valor atual** não consultam esse intervalo e ignoram esses limites de dias.
 
 As linhas de cards ocupam toda a altura fornecida ao widget, evitando a faixa vazia inferior. Quando o retângulo fica menor, o conteúdo interno é reduzido proporcionalmente e os cards são redistribuídos entre linhas e colunas; o widget não cria rolagem horizontal nem vertical. Com muitos hosts em uma área muito pequena, os textos naturalmente ficam menores, portanto aumente o widget quando precisar priorizar leitura.
 
@@ -100,7 +100,9 @@ As linhas de cards ocupam toda a altura fornecida ao widget, evitando a faixa va
 
 Na janela **Editar métrica**, o campo **Modo de exibição** permite mostrar somente o valor atual, combinar o valor com uma barra ou gráfico histórico, ou mostrar somente a visualização histórica. Nos modos históricos sem valor, a linha atual e seu indicador não são renderizados; também é possível ocultar o nome e o resumo para deixar somente a barra ou gráfico e o eixo temporal.
 
-O período vem sempre do **seletor global de tempo do dashboard**. Ao navegar entre horas, dias ou datas absolutas, todas as visualizações e resumos são recalculados no intervalo escolhido. Relatórios agendados com **Ontem** usam o intervalo de ontem. O eixo mostra início, ponto médio e fim; quando o fim está no presente, mostra **Agora**.
+**Somente valor atual** mostra a última coleta ainda disponível no histórico, independentemente do seletor global de tempo do dashboard. A mesma regra vale para o item complementar, a cor e a disponibilidade. A coleta pode ser antiga; a retenção e o Housekeeping continuam valendo. Sem amostra retida, a métrica mostra **Sem dados**, sem usar Trends como substituto.
+
+Os **modos históricos**, incluindo valor + barra/gráfico, seguem o **seletor global de tempo do dashboard**. Ao navegar entre horas, dias ou datas absolutas, essas visualizações e resumos são recalculados no intervalo escolhido. Em relatórios com **Ontem**, linhas históricas usam ontem; linhas de **Somente valor atual** continuam mostrando a última coleta. O eixo mostra início, ponto médio e fim; quando o fim está no presente, mostra **Agora**.
 
 Em **Origem dos dados**, escolha **Automático (recomendado)**. Até o limite configurado — `24 horas` por padrão — o widget usa cada coleta se ela ainda estiver retida. Acima dele, usa dados consolidados mesmo que o histórico detalhado ainda exista. Também é possível forçar **Dados detalhados — cada coleta** ou **Dados consolidados — mais leves** por métrica. Internamente, esses dados correspondem a History e Trends do Zabbix. Em Trends, o “último valor” visual corresponde à média da última hora já consolidada.
 
@@ -311,7 +313,7 @@ OK, warning, critical, and no-data colors are configured in the main widget form
 
 **Maximum width of each card** prevents a few results from occupying the full width of a large widget. It defaults to `320 px` and can be configured from `160` to `1000 px`. This limit does not restrict the host count: new cards continue to be added automatically in columns and rows, aligned from the widget start.
 
-**Maximum queried period** protects the database from accidentally extensive selections. It defaults to `365 days` and can be configured from `1` to `365`. **Use consolidated data above** defaults to `24 hours`, preventing longer ranges from reading thousands of detailed samples. Consolidated data may use the general limit, while per-day calculations accept at most `31 days`. The widget blocks unsupported ranges instead of silently truncating them.
+**Maximum queried period** protects the database from accidentally extensive selections. It defaults to `365 days` and can be configured from `1` to `365`. **Use consolidated data above** defaults to `24 hours`, preventing longer ranges from reading thousands of detailed samples. Consolidated data may use the general limit, while per-day calculations accept at most `31 days`. The widget blocks unsupported ranges instead of silently truncating them. These guards apply to widgets containing historical rows, including mixed widgets. Current-only widgets do not query that interval and ignore these day limits.
 
 Card rows occupy the entire height assigned to the widget, avoiding an empty strip at the bottom. When the rectangle becomes smaller, inner content is proportionally reduced and cards are redistributed across rows and columns; the widget creates neither horizontal nor vertical scrolling. With many hosts in a very small area, text naturally becomes smaller, so enlarge the widget when readability has priority.
 
@@ -319,7 +321,9 @@ Card rows occupy the entire height assigned to the widget, avoiding an empty str
 
 In **Edit metric**, **Display mode** can show only the current value, combine it with a historical bar or graph, or show only the historical visualization. Historical-only modes do not render the current value or its indicator; hiding the metric name and summary leaves only the bar or graph and time axis.
 
-The period always follows the dashboard's **global time selector**. Navigating through hours, days, or absolute dates recalculates every visualization and summary for that range. Scheduled reports using **Yesterday** therefore use yesterday's range. The axis displays start, midpoint, and end; when the end is current, it displays **Agora**.
+**Current value only** shows the latest sample still available in history, independently of the dashboard's global time selector. The same rule applies to supplementary, state, and availability items. The sample may be old; retention and housekeeping still apply. Without a retained sample, the metric shows **Sem dados**, without substituting Trends.
+
+**Historical modes**, including value + bar/graph, follow the dashboard's **global time selector**. Navigating through hours, days, or absolute dates recalculates those visualizations and summaries for that range. In **Yesterday** reports, historical rows use yesterday, while **Current value only** rows still show the latest sample. The axis displays start, midpoint, and end; when the end is current, it displays **Agora**.
 
 Under **Data source**, choose **Automatic (recommended)**. Up to the configured threshold — `24 hours` by default — the widget uses detailed samples when retained. Above it, consolidated data is used even if detailed history still exists. **Detailed data — every sample** and **Consolidated data — lighter** can also be forced per metric. Internally these map to Zabbix History and Trends. With Trends, the visual “last value” is the average of the latest consolidated hour.
 
