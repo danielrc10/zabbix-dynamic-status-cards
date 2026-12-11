@@ -1,5 +1,19 @@
 # Histórico de versões / Changelog
 
+## 1.20.6 — 2026-12-11
+
+### Português
+
+- Distribui o espaço das métricas conforme o tamanho do rótulo, evitando reservar espaço desnecessário para nomes curtos como “Hard Disk”.
+- Permite quebra de linha em nomes e valores, preservando o texto do SMART em cards estreitos sem reticências.
+- Mede novamente a altura depois de aplicar a largura final do card para ajustar a escala sem cortar as novas linhas. Recomeça a medição de forma estável ao redimensionar o widget.
+
+### English
+
+- Sizes metric-label columns to their content instead of reserving unused space for short labels such as “Hard Disk”.
+- Allows labels and values to wrap, preserving SMART text in narrow cards without ellipsis.
+- Measures content height again after applying the final card width so scaling accommodates wrapped lines. Starts from a stable measurement when the widget is resized.
+
 ## 1.20.5 — 2026-12-10
 
 ### Português

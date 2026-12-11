@@ -33,7 +33,7 @@ Depois acesse **Administração → Geral → Módulos**, escaneie o diretório 
 - **Copiar métrica:** duplica toda a configuração em uma nova métrica pronta para ajustes.
 - **Reordenar:** arraste a alça da primeira coluna para definir a ordem exibida nos cards.
 - **Tipos de linha:** métrica, espaço vazio com altura de uma linha ou separador horizontal.
-- **Nome da métrica:** pode ser ocultado no card e continua disponível no editor.
+- **Nome da métrica:** pode ser ocultado no card e continua disponível no editor. Nomes e valores dividem o espaço conforme o conteúdo e podem ocupar mais de uma linha em cards estreitos, sem cortar informações com reticências.
 - **Indicador:** LED padrão, nenhum ou ícone SVG escolhido em um catálogo suspenso extensível.
 - **Dashboard do host:** clique no título do card e escolha **Abrir dashboard do host em nova aba**. O destino é o dashboard nativo do host correspondente; o acesso segue as permissões do Zabbix.
 - **Indicador do cabeçalho:** escolhe separadamente o LED ou SVG que representa o pior estado no topo do card.
@@ -102,7 +102,7 @@ Then go to **Administration → General → Modules**, scan the directory, and e
 - **Copy metric:** duplicates every setting into a new metric ready to be adjusted.
 - **Reorder:** drag the first-column handle to define card display order.
 - **Row types:** metric, one-row empty space, or horizontal separator.
-- **Metric name:** can be hidden on the card while remaining available in the editor.
+- **Metric name:** can be hidden on the card while remaining available in the editor. Labels and values share space according to content and may wrap onto multiple lines in narrow cards without ellipsis.
 - **Indicator:** default LED, none, or an SVG selected from an extensible dropdown catalog.
 - **Host dashboard:** click the card title and choose **Abrir dashboard do host em nova aba**. This opens the corresponding native host dashboard; access follows Zabbix permissions.
 - **Header indicator:** independently selects the LED or SVG representing the worst state at the top of each card.
