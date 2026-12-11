@@ -106,6 +106,12 @@ class CWidgetDynamicStatusCards extends CWidget {
 			CWidgetDynamicStatusCards.CARD_MIN_WIDTH,
 			Number.parseInt(grid.dataset.cardMaxWidth, 10) || 320
 		);
+		grid.classList.remove(
+			'dynamic-status-cards--compact',
+			'dynamic-status-cards--narrow',
+			'dynamic-status-cards--vertical-compact',
+			'dynamic-status-cards--vertical-tight'
+		);
 		const grid_style = getComputedStyle(grid);
 		const padding = {
 			horizontal: (Number.parseFloat(grid_style.paddingLeft) || 0)
@@ -115,13 +121,16 @@ class CWidgetDynamicStatusCards extends CWidget {
 		};
 
 		grid.style.setProperty('--dsc-content-scale', '1');
-		grid.style.setProperty('--dsc-content-width', '100%');
-		grid.classList.remove(
-			'dynamic-status-cards--compact',
-			'dynamic-status-cards--narrow',
-			'dynamic-status-cards--vertical-compact',
-			'dynamic-status-cards--vertical-tight'
-		);
+		// PT-BR: Uma largura inicial estável evita que o tamanho anterior do
+		// widget altere a medição das linhas depois de um redimensionamento.
+		// EN: A stable initial width prevents the previous widget size from
+		// affecting wrapped-line measurements after a resize.
+		const measurement_width = Math.max(1, Math.min(
+			configured_card_max_width,
+			CWidgetDynamicStatusCards.CARD_PREFERRED_WIDTH,
+			viewport.width - padding.horizontal
+		));
+		grid.style.setProperty('--dsc-content-width', `${measurement_width}px`);
 
 		if (cards_count === 0) {
 			grid.style.setProperty('--dsc-columns', '1');
@@ -161,10 +170,22 @@ class CWidgetDynamicStatusCards extends CWidget {
 		grid.style.setProperty('--dsc-columns', layout.columns);
 		grid.style.setProperty('--dsc-rows', layout.rows);
 		grid.style.setProperty('--dsc-card-width', `${layout.card_width}px`);
-		grid.style.setProperty('--dsc-content-scale', layout.scale);
-		grid.style.setProperty('--dsc-content-width', `${100 / layout.scale}%`);
+		grid.style.setProperty('--dsc-content-width', '100%');
 		grid.style.width = `${layout.grid_width}px`;
 		grid.style.height = `${viewport.height}px`;
+
+		// PT-BR: Valores podem ocupar mais linhas na largura final. Meça antes
+		// de aplicar a escala para que o conteúdo não seja cortado na vertical.
+		// EN: Values may wrap at the final width. Measure before scaling so the
+		// card content is not clipped vertically.
+		const final_content_height = this.#getMaximumContentHeight(cards);
+		const final_scale = Math.max(.02, Math.min(
+			1,
+			Math.max(0, layout.card_width - 2) / CWidgetDynamicStatusCards.CARD_MIN_WIDTH,
+			Math.max(0, layout.card_height - 2) / final_content_height
+		));
+		grid.style.setProperty('--dsc-content-scale', final_scale);
+		grid.style.setProperty('--dsc-content-width', `${100 / final_scale}%`);
 	}
 
 	#getViewportSize() {
