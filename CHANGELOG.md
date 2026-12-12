@@ -1,5 +1,19 @@
 # Histórico de versões / Changelog
 
+## 1.20.7 — 2026-12-11
+
+### Português
+
+- O card inteiro abre diretamente o dashboard do host em nova aba, incluindo título, IP, métricas e espaços vazios.
+- Remove o menu intermediário e o sublinhado ao passar o mouse. Preserva os detalhes das métricas e históricos, o foco por teclado e as ações nativas de links.
+- Suspende a navegação por clique durante a edição do dashboard, permitindo organizar os widgets.
+
+### English
+
+- The entire card opens the host dashboard directly in a new tab, including its title, IP, metrics and empty space.
+- Removes the intermediate menu and hover underline. Preserves metric and history tooltips, keyboard focus and native link actions.
+- Suspends click navigation while editing the dashboard so widgets can be arranged.
+
 ## 1.20.6 — 2026-12-11
 
 ### Português
