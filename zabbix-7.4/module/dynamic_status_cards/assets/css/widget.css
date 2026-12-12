@@ -59,6 +59,7 @@ div.dashboard-grid-widget-contents.dashboard-widget-dynamic_status_cards {
 }
 
 .dynamic-status-card {
+	display: block;
 	height: 100%;
 	width: 100%;
 	max-width: 100%;
@@ -71,6 +72,20 @@ div.dashboard-grid-widget-contents.dashboard-widget-dynamic_status_cards {
 	background: var(--dsc-card-fundo, rgba(128, 144, 152, .06));
 	box-shadow: 0 2px 7px rgba(0, 0, 0, .16);
 	overflow: hidden;
+}
+
+a.dynamic-status-card,
+a.dynamic-status-card:visited,
+a.dynamic-status-card:hover,
+a.dynamic-status-card:active,
+a.dynamic-status-card:focus {
+	color: inherit;
+	text-decoration: none;
+}
+
+a.dynamic-status-card:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -3px;
 }
 
 .dynamic-status-card__conteudo {
@@ -106,39 +121,6 @@ div.dashboard-grid-widget-contents.dashboard-widget-dynamic_status_cards {
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-}
-
-.dynamic-status-card__host-menu {
-	display: block;
-	width: 100%;
-	min-width: 0;
-	height: auto;
-	min-height: 0;
-	margin: 0;
-	padding: 0;
-	border: 0;
-	border-radius: 0;
-	background: none;
-	box-shadow: none;
-	color: inherit;
-	font: inherit;
-	text-align: left;
-	text-transform: inherit;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	cursor: pointer;
-}
-
-.dynamic-status-card__host-menu:hover {
-	background: none;
-	color: inherit;
-	text-decoration: underline;
-}
-
-.dynamic-status-card__host-menu:focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: -2px;
 }
 
 .dynamic-status-card__rotulo-secundario {

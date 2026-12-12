@@ -2,86 +2,75 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-// Executes the actual widget lifecycle and click handlers with a small native-menu
-// boundary fixture. The Zabbix popup owns keyboard navigation, positioning and focus.
-const calls = [];
-const buttons = new WeakMap();
+// Native anchors own navigation. Execute the real lifecycle and edit-mode guard.
+let assertions = 0;
+const equal = (actual, expected, message) => {
+	assert.equal(actual, expected, message);
+	assertions++;
+};
 let frame = 0;
+const canceled = [];
 const sandbox = {
 	CWidget: class {
+		editing = false;
+		isEditMode() { return this.editing; }
 		setContents(response) {
-			this._body = {querySelectorAll: () => response.buttons};
+			this._body = {querySelectorAll: () => response.links};
 		}
 	},
 	requestAnimationFrame: () => ++frame,
-	cancelAnimationFrame: () => {},
-	jQuery(button) {
-		if (!buttons.has(button)) buttons.set(button, {handlers: {}, popup: null});
-		const state = buttons.get(button);
-		return {
-			on(type, callback) { state.handlers[type] = callback; },
-			data(name) { return name === 'menu_popup' ? state.popup : undefined; },
-			menuPopup(sections, event) {
-				calls.push({button, sections, event});
-				state.popup = {
-					0: {isConnected: true},
-					menuPopup(...args) {
-						calls.push({close: button, args});
-						this[0].isConnected = false;
-					}
-				};
-			}
-		};
-	}
+	cancelAnimationFrame: id => canceled.push(id)
 };
 vm.createContext(sandbox);
 const source = fs.readFileSync(new URL('../../module/dynamic_status_cards/assets/js/class.widget.js', import.meta.url), 'utf8');
 vm.runInContext(source + '\nglobalThis.WidgetUnderTest = CWidgetDynamicStatusCards;', sandbox);
 const widget = new sandbox.WidgetUnderTest();
-const first = {dataset: {dashboardUrl: 'zabbix.php?action=host.dashboard.view&hostid=101'}};
-const second = {dataset: {dashboardUrl: 'zabbix.php?action=host.dashboard.view&hostid=202'}};
-const click = (button, detail = 1) => {
-	const event = {type: 'click', target: button, originalEvent: {detail},
+function link(hostid) {
+	return {
+		href: `zabbix.php?action=host.dashboard.view&hostid=${hostid}`,
+		handlers: {},
+		addEventListener(type, callback) { this.handlers[type] = callback; }
+	};
+}
+function click(anchor, type = 'click', detail = 1, target = anchor, modifiers = {}) {
+	const event = {type, detail, target, ...modifiers,
+		prevented: false, stopped: false,
 		preventDefault() { this.prevented = true; },
 		stopPropagation() { this.stopped = true; }};
-	buttons.get(button).handlers.click(event);
+	anchor.handlers[type](event);
 	return event;
-};
+}
+function assertNavigation(anchor, editing, type = 'click', detail = 1, target, modifiers) {
+	const event = click(anchor, type, detail, target, modifiers);
+	equal(event.prevented, editing, `Only editing prevents native ${type}`);
+	equal(event.stopped, false, 'Events must reach dashboard editing/drag handlers');
+}
 
-widget.setContents({buttons: [first, second]});
-assert.equal(calls.length, 0, 'Rendering must not navigate or open a popup');
-const firstEvent = click(first);
-assert.equal(firstEvent.prevented, true);
-assert.equal(firstEvent.stopped, true);
-assert.equal(calls[0].sections[0].items[0].url, first.dataset.dashboardUrl);
-assert.equal(calls[0].sections[0].items[0].label, 'Abrir dashboard do host em nova aba');
-assert.equal(calls[0].sections[0].items[0].target, '_blank');
-assert.equal(calls[0].sections[0].items[0].rel, 'noopener noreferrer');
-// Native menu closes the previous popup when another title is clicked.
-buttons.get(first).popup[0].isConnected = false;
-const keyboardEvent = click(second, 0);
-assert.equal(calls[1].sections[0].items[0].url, second.dataset.dashboardUrl);
-assert.equal(calls[1].event, keyboardEvent, 'Keyboard-generated click reaches the native menu');
+const first = link(101), second = link(202);
+widget.setContents({links: [first, second]});
+equal(Object.keys(first.handlers).join(','), 'click,auxclick');
+equal(Object.keys(second.handlers).join(','), 'click,auxclick');
+assertNavigation(first, false);
+assertNavigation(second, false, 'click', 1, {kind: 'metric'});
+assertNavigation(first, false, 'click', 0);
+assertNavigation(first, false, 'auxclick', 1, first, {button: 1});
+assertNavigation(first, false, 'click', 1, first, {ctrlKey: true});
+assertNavigation(first, false, 'click', 1, first, {metaKey: true});
 
-widget.setContents({buttons: []});
-assert.equal(calls[2].close, second, 'Refresh only closes the popup opened by this widget');
-assert.deepEqual(Array.from(calls[2].args), ['close', null, false], 'Refresh must not steal focus');
+// Existing cards respond to entering edit mode without a refresh.
+widget.editing = true;
+assertNavigation(first, true);
+assertNavigation(second, true, 'click', 1, {kind: 'history'});
+assertNavigation(first, true, 'click', 0);
+assertNavigation(first, true, 'auxclick', 1, first, {button: 1});
+const replacement = link(303);
+widget.setContents({links: [replacement]});
+assertNavigation(replacement, true);
+widget.editing = false;
+assertNavigation(replacement, false);
+assertNavigation(replacement, false, 'auxclick', 1, replacement, {button: 1});
+widget.setContents({links: []});
 widget.onDeactivate();
-assert.equal(calls.length, 3, 'Repeated lifecycle cleanup must not close an unrelated popup');
-
-widget.setContents({buttons: [first]});
-click(first);
-widget.onDeactivate();
-assert.equal(calls.at(-1).close, first);
-widget.setContents({buttons: [second]});
-click(second);
-buttons.get(second).popup[0].isConnected = false;
-const beforeDestroy = calls.length;
 widget.onDestroy();
-assert.equal(calls.length, beforeDestroy, 'A menu already closed by Zabbix is not closed again');
-
-widget.setContents({buttons: [first]});
-click(first);
-widget.onDestroy();
-assert.equal(calls.at(-1).close, first);
-console.log('Host dashboard link: 15 assertions passed.');
+equal(canceled.length > 0, true, 'Layout cleanup still runs with no cards');
+console.log(`Host dashboard link: ${assertions} assertions passed.`);
