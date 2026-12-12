@@ -1867,6 +1867,7 @@ class WidgetView extends CControllerDashboardWidgetView {
 					? $this->resolverRotuloCard($card, $modelo_rotulo_secundario)
 					: '',
 				'hostid' => $card['hostid'],
+				'host' => $card['host'],
 				'estado' => $estado_card,
 				'linhas' => $linhas_card
 			];

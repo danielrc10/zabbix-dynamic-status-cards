@@ -247,6 +247,10 @@ namespace {
         expectSame(calls('graph'), [], 'Current-only rows do not query graphs');
     }
 
+    // Reuse the real-controller fixture for view integration tests without
+    // executing this file's independent history/selection regression suite.
+    if (defined('DSC_FIXTURE_ONLY') && DSC_FIXTURE_ONLY) return;
+
     $now = time();
     $from = $now - 3 * SEC_PER_DAY;
     $to = $from + SEC_PER_HOUR;
